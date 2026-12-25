@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Zuh's health — a agenda da Zuh para comer bem, descansar bem e ganhar peso com calma.">
+  <meta name="theme-color" content="#6d28d9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zuh's health">
+  <title>Zuh's health</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Zuh's health — início">
+      <span class="brand-mark" aria-hidden="true">♥</span>
+      <span>Zuh's health</span>
+    </a>
+    <button class="install-button" id="installButton" type="button">Instalar app</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">A tua agenda de saúde</p>
+      <h1>Olá, Zuh 😌</h1>
+      <p class="hero-text">
+        Esta página é para te ajudar a <strong>comer bem</strong>, <strong>descansar bem</strong>
+        e <strong>ganhar peso com calma</strong> — um dia de cada vez.
+      </p>
+      <div class="chips" aria-label="Objetivos">
+        <span>🍽️ Comer bem</span>
+        <span>🌙 Descansar bem</span>
+        <span>💪 Ganhar peso</span>
+      </div>
+      <p class="hero-note">
+        O plano vai sendo atualizado aqui à medida que o Dadilson te for orientando.
+        Quando houver algo novo para fazeres, é aqui que vais ver.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="agenda-title">
+      <div class="card-heading">
+        <h2 id="agenda-title">A base que combinámos</h2>
+        <p>Os horários de partida da tua rotina.</p>
+      </div>
+
+      <ol class="timeline">
+        <li>
+          <time datetime="05:00">05:00</time>
+          <div>
+            <h3>Acordar</h3>
+            <p>Na maioria dos dias acordas por volta desta hora. Levanta-te com calma e arranja-te sem pressas.</p>
+          </div>
+        </li>
+        <li>
+          <time datetime="07:45">07:45</time>
+          <div>
+            <h3>Sair de casa</h3>
+            <p>É a hora limite para saíres, dependendo do dia. Tenta não deixar tudo para o último minuto.</p>
+          </div>
+        </li>
+        <li class="pending">
+          <time>Por definir</time>
+          <div>
+            <h3>Jantar a uma hora fixa</h3>
+            <p>Agora o jantar não tem horário certo. Vamos definir uma hora fixa para o corpo ganhar ritmo.</p>
+          </div>
+        </li>
+        <li class="pending">
+          <time>Mais cedo</time>
+          <div>
+            <h3>Dormir mais cedo</h3>
+            <p>Ficar acordada até à meia-noite deixa-te só cerca de 5 horas de sono — e isso não chega. A hora de deitar também vai ficar definida.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="today-title">
+      <div class="card-heading">
+        <h2 id="today-title">Hoje</h2>
+        <p id="todayDate">Marca o que já fizeste hoje.</p>
+      </div>
+
+      <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+      <p class="progress-label" id="progressLabel" role="status">0 de 4 feitos</p>
+
+      <ul class="checklist" id="checklist">
+        <li>
+          <label>
+            <input type="checkbox" data-task="acordar">
+            <span><strong>Acordei por volta das 05:00</strong><small>Começar o dia a horas, sem correria.</small></span>
+          </label>
+        </li>
+        <li>
+          <label>
+            <input type="checkbox" data-task="comer">
+            <span><strong>Comi bem durante o dia</strong><small>Refeições a sério, sem saltar comida.</small></span>
+          </label>
+        </li>
+        <li>
+          <label>
+            <input type="checkbox" data-task="jantar">
+            <span><strong>Jantei a horas</strong><small>Quando a hora fixa estiver definida, é essa que conta.</small></span>
+          </label>
+        </li>
+        <li>
+          <label>
+            <input type="checkbox" data-task="dormir">
+            <span><strong>Preparei-me para dormir cedo</strong><small>Desligar a tempo para descansar bem.</small></span>
+          </label>
+        </li>
+      </ul>
+      <p class="checklist-note">As marcas ficam guardadas neste telemóvel e recomeçam a cada dia.</p>
+    </section>
+
+    <section class="card next" aria-labelledby="next-title">
+      <div class="card-heading">
+        <h2 id="next-title">O que vem a seguir</h2>
+        <p>O Dadilson vai orientar o resto e atualizar esta página.</p>
+      </div>
+      <ul class="next-list">
+        <li>Definir a <strong>hora fixa do jantar</strong>.</li>
+        <li>Definir a <strong>hora de deitar</strong> para dormires mais do que 5 horas.</li>
+        <li>Acrescentar aqui os próximos passos da tua agenda.</li>
+      </ul>
+      <p class="promise">Tu disseste que queres — então vamos a isso, com calma e sem desistir. 👌🏾</p>
+    </section>
+
+    <section class="card install" aria-labelledby="install-title">
+      <div class="card-heading">
+        <h2 id="install-title">Guardar no telemóvel</h2>
+        <p>Instala esta página como se fosse uma app, para abrires num toque.</p>
+      </div>
+      <button class="install-button large" id="installButtonBottom" type="button">Instalar Zuh's health</button>
+      <div class="install-help" id="installHelp" hidden>
+        <p><strong>Android (Chrome):</strong> toca no menu ⋮ e escolhe «Instalar app» ou «Adicionar ao ecrã principal».</p>
+        <p><strong>iPhone (Safari):</strong> toca em Partilhar e escolhe «Adicionar ao ecrã principal».</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Feito com cuidado pelo Dadilson 🧸</p>
+    <p class="updated">Última atualização: 25 de dezembro de 2026</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
