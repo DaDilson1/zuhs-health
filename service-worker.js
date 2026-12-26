@@ -3,7 +3,7 @@
 /* Zuh's health — service worker
    Guarda a página no telemóvel para abrir mesmo sem internet.
    Ao atualizar o site, sobe o número da versão para a Zuh receber a versão nova. */
-const CACHE_NAME = "zuhs-health-v3";
+const CACHE_NAME = "zuhs-health-v4";
 const APP_SHELL = [
   "./",
   "./index.html",

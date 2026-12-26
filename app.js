@@ -41,6 +41,22 @@ function checklistKey(date) {
 const today = new Date();
 const todayKey = dateKey(today);
 
+/* ---------- Ícones SVG da interface (os emojis ficam só no texto) ---------- */
+const ICON_PATHS = {
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19"/>',
+  sprout: '<path d="M12 21v-8"/><path d="M12 13c0-3.5-2.6-5.5-7-5.5 0 4.4 2 7 7 5.5z"/><path d="M12 10c0-3.2 2.4-5 6.5-5 0 4-1.8 6.5-6.5 5z"/>',
+  heart: '<path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8z"/>',
+  dumbbell: '<path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/>',
+  flame: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-2.5 1.4-4.4 2.8-6.1C9.8 7 11 5.3 11.2 3c2.9 1.9 4.6 4.6 4.6 7.4 0 .8-.1 1.5-.4 2.2.7-.6 1.2-1.4 1.6-2.4 1.1 1.3 1.8 2.9 1.8 4.6 0 3.6-2.7 6.2-6.8 6.2z"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 5h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>',
+};
+
+function iconSVG(name, large) {
+  return `<svg class="icon${large ? " icon-large" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_PATHS[name]}</svg>`;
+}
+
+
 /* ---------- Preferências: tema e letras maiores ---------- */
 const prefs = readJSON(PREFS_KEY, {});
 const themeButton = document.getElementById("themeButton");
@@ -53,7 +69,7 @@ function applyPrefs() {
   document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
   if (themeButton) {
     const dark = theme === "dark";
-    themeButton.textContent = dark ? "☀️" : "🌙";
+    themeButton.innerHTML = iconSVG(dark ? "sun" : "moon");
     themeButton.setAttribute("aria-pressed", String(dark));
     themeButton.setAttribute("aria-label", dark ? "Modo claro" : "Modo escuro");
     themeButton.title = dark ? "Modo claro" : "Modo escuro";
@@ -193,7 +209,7 @@ const checklist = document.getElementById("checklist");
 const progressBar = document.getElementById("progressBar");
 const progressLabel = document.getElementById("progressLabel");
 const todayDate = document.getElementById("todayDate");
-const incentiveEmoji = document.getElementById("incentiveEmoji");
+const incentiveIcon = document.getElementById("incentiveIcon");
 const incentiveText = document.getElementById("incentiveText");
 const incentiveStreak = document.getElementById("incentiveStreak");
 
@@ -230,24 +246,24 @@ function currentStreak() {
 }
 
 function updateIncentive(done, total) {
-  if (!incentiveText || !incentiveEmoji) return;
+  if (!incentiveText || !incentiveIcon) return;
   const streak = currentStreak();
-  let emoji = "🌱";
+  let icon = "sprout";
   let message = "Vamos começar o dia com calma, Zuh. Um passo de cada vez.";
   if (done > 0 && done < total / 2) {
-    emoji = "💜";
+    icon = "heart";
     message = "Já começaste — é assim mesmo. Continua sem pressas.";
   } else if (done === total / 2) {
-    emoji = "💪";
+    icon = "dumbbell";
     message = "Metade do dia feito! Continua assim, Zuh.";
   } else if (done > total / 2 && done < total) {
-    emoji = "🔥";
+    icon = "flame";
     message = "Mais de metade feito! Estás a ir muito bem, Zuh.";
   } else if (done === total && total > 0) {
-    emoji = "🎉";
+    icon = "trophy";
     message = "Tudo feito hoje! Bom trabalho, Zuh — o Dadilson vai ficar orgulhoso.";
   }
-  incentiveEmoji.textContent = emoji;
+  incentiveIcon.innerHTML = iconSVG(icon, true);
   incentiveText.textContent = message;
   if (incentiveStreak) {
     incentiveStreak.hidden = streak < 2;
