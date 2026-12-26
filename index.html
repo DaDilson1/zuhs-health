@@ -14,14 +14,43 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Aplica tema e tamanho de letra guardados antes de a página desenhar,
+       para não haver um clarão ao abrir. */
+    (function () {
+      try {
+        var prefs = JSON.parse(localStorage.getItem("zuhs-health-prefs")) || {};
+        var theme = prefs.theme ||
+          (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+        if (prefs.largeText) document.documentElement.classList.add("large-text");
+      } catch (e) { /* sem armazenamento: usa o tema claro */ }
+    })();
+  </script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Zuh's health — início">
-      <span class="brand-mark" aria-hidden="true">♥</span>
-      <span>Zuh's health</span>
-    </a>
-    <button class="install-button" id="installButton" type="button">Instalar app</button>
+    <div class="topbar-row">
+      <a class="brand" href="#" aria-label="Zuh's health — início">
+        <span class="brand-mark" aria-hidden="true">♥</span>
+        <span>Zuh's health</span>
+      </a>
+      <div class="topbar-actions">
+        <button class="icon-button" id="fontButton" type="button"
+                aria-pressed="false" aria-label="Letras maiores" title="Letras maiores">A+</button>
+        <button class="icon-button" id="themeButton" type="button"
+                aria-pressed="false" aria-label="Modo escuro" title="Modo escuro">🌙</button>
+        <button class="install-button" id="installButton" type="button">Instalar app</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Secções">
+      <button class="tab is-active" id="tab-hoje" role="tab" type="button"
+              aria-selected="true" aria-controls="panel-hoje" data-tab="hoje">Hoje</button>
+      <button class="tab" id="tab-rotina" role="tab" type="button"
+              aria-selected="false" aria-controls="panel-rotina" data-tab="rotina">Rotina</button>
+      <button class="tab" id="tab-progresso" role="tab" type="button"
+              aria-selected="false" aria-controls="panel-progresso" data-tab="progresso">Progresso</button>
+    </nav>
   </header>
 
   <main>
@@ -43,94 +72,260 @@
       </p>
     </section>
 
-    <section class="card" aria-labelledby="agenda-title">
-      <div class="card-heading">
-        <h2 id="agenda-title">A base que combinámos</h2>
-        <p>Os horários de partida da tua rotina.</p>
-      </div>
+    <!-- ================= HOJE ================= -->
+    <div class="panel is-active" id="panel-hoje" role="tabpanel" aria-labelledby="tab-hoje">
+      <section class="card incentive" aria-live="polite">
+        <p class="incentive-emoji" id="incentiveEmoji" aria-hidden="true">🌱</p>
+        <p class="incentive-text" id="incentiveText">Vamos começar o dia com calma, Zuh.</p>
+        <p class="incentive-streak" id="incentiveStreak" hidden></p>
+      </section>
 
-      <ol class="timeline">
-        <li>
-          <time datetime="05:00">05:00</time>
-          <div>
-            <h3>Acordar</h3>
-            <p>Na maioria dos dias acordas por volta desta hora. Levanta-te com calma e arranja-te sem pressas.</p>
-          </div>
-        </li>
-        <li>
-          <time datetime="07:45">07:45</time>
-          <div>
-            <h3>Sair de casa</h3>
-            <p>É a hora limite para saíres, dependendo do dia. Tenta não deixar tudo para o último minuto.</p>
-          </div>
-        </li>
-        <li class="pending">
-          <time>Por definir</time>
-          <div>
-            <h3>Jantar a uma hora fixa</h3>
-            <p>Agora o jantar não tem horário certo. Vamos definir uma hora fixa para o corpo ganhar ritmo.</p>
-          </div>
-        </li>
-        <li class="pending">
-          <time>Mais cedo</time>
-          <div>
-            <h3>Dormir mais cedo</h3>
-            <p>Ficar acordada até à meia-noite deixa-te só cerca de 5 horas de sono — e isso não chega. A hora de deitar também vai ficar definida.</p>
-          </div>
-        </li>
-      </ol>
-    </section>
+      <section class="card" aria-labelledby="today-title">
+        <div class="card-heading">
+          <h2 id="today-title">Hoje</h2>
+          <p id="todayDate">Marca o que já fizeste hoje.</p>
+        </div>
 
-    <section class="card" aria-labelledby="today-title">
-      <div class="card-heading">
-        <h2 id="today-title">Hoje</h2>
-        <p id="todayDate">Marca o que já fizeste hoje.</p>
-      </div>
+        <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+        <p class="progress-label" id="progressLabel" role="status">0 de 8 feitos</p>
 
-      <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-      <p class="progress-label" id="progressLabel" role="status">0 de 4 feitos</p>
+        <ul class="checklist" id="checklist">
+          <li>
+            <label>
+              <input type="checkbox" data-task="acordar">
+              <span><strong>Acordei por volta das 05:00</strong><small>Começar o dia a horas, sem correria.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="pequeno-almoco">
+              <span><strong>Pequeno-almoço às 07:00</strong><small>Não sair de casa de barriga vazia.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="lanche-manha">
+              <span><strong>Lanche às 10:00</strong><small>Um reforço a meio da manhã.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="almoco">
+              <span><strong>Almoço entre as 12:00 e as 13:00</strong><small>Refeição a sério, sem saltar.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="lanche-tarde">
+              <span><strong>Lanche às 15:00</strong><small>Outro reforço a meio da tarde.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="agua">
+              <span><strong>Bebi água durante o dia</strong><small>Ir bebendo ao longo do dia, sem esperar pela sede.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="jantar">
+              <span><strong>Jantei</strong><small>Sem hora fixa: à hora que der, mas sem saltar a refeição.</small></span>
+            </label>
+          </li>
+          <li>
+            <label>
+              <input type="checkbox" data-task="dormir">
+              <span><strong id="dormirTaskTitle">Preparei-me para dormir cedo</strong><small id="dormirTaskNote">Desligar a tempo para descansar bem.</small></span>
+            </label>
+          </li>
+        </ul>
+        <p class="checklist-note">As marcas ficam guardadas neste telemóvel e recomeçam a cada dia.</p>
+      </section>
+    </div>
 
-      <ul class="checklist" id="checklist">
-        <li>
-          <label>
-            <input type="checkbox" data-task="acordar">
-            <span><strong>Acordei por volta das 05:00</strong><small>Começar o dia a horas, sem correria.</small></span>
+    <!-- ================= ROTINA ================= -->
+    <div class="panel" id="panel-rotina" role="tabpanel" aria-labelledby="tab-rotina" hidden>
+      <section class="card" aria-labelledby="agenda-title">
+        <div class="card-heading">
+          <h2 id="agenda-title">A base que combinámos</h2>
+          <p>Os horários de partida da tua rotina.</p>
+        </div>
+
+        <ol class="timeline">
+          <li>
+            <time datetime="05:00">05:00</time>
+            <div>
+              <h3>Acordar</h3>
+              <p>Na maioria dos dias acordas por volta desta hora. Levanta-te com calma e arranja-te sem pressas.</p>
+            </div>
+          </li>
+          <li>
+            <time datetime="07:00">07:00</time>
+            <div>
+              <h3>Pequeno-almoço</h3>
+              <p>A primeira refeição do dia, antes de saíres de casa.</p>
+            </div>
+          </li>
+          <li>
+            <time datetime="07:45">07:45</time>
+            <div>
+              <h3>Sair de casa</h3>
+              <p>É a hora limite para saíres, dependendo do dia. Tenta não deixar tudo para o último minuto.</p>
+            </div>
+          </li>
+          <li>
+            <time datetime="10:00">10:00</time>
+            <div>
+              <h3>Lanche da manhã</h3>
+              <p>Um reforço a meio da manhã, para não ficares muitas horas sem comer.</p>
+            </div>
+          </li>
+          <li>
+            <time datetime="12:00">12:00–13:00</time>
+            <div>
+              <h3>Almoço</h3>
+              <p>A refeição principal do meio do dia, dentro desta janela.</p>
+            </div>
+          </li>
+          <li>
+            <time datetime="15:00">15:00</time>
+            <div>
+              <h3>Lanche da tarde</h3>
+              <p>Outro reforço a meio da tarde.</p>
+            </div>
+          </li>
+          <li>
+            <time>Sem hora fixa</time>
+            <div>
+              <h3>Jantar</h3>
+              <p>O jantar não tem hora fixa: é à hora que der. O importante é não saltares a refeição.</p>
+            </div>
+          </li>
+          <li class="pending" id="dormirItem">
+            <time id="dormirTime">Mais cedo</time>
+            <div>
+              <h3>Dormir mais cedo</h3>
+              <p id="dormirNote">Ficar acordada até à meia-noite deixa-te só cerca de 5 horas de sono — e isso não chega. A hora de deitar também vai ficar definida.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+
+      <section class="card" aria-labelledby="nutrients-title">
+        <div class="card-heading">
+          <h2 id="nutrients-title">O que cada refeição deve conter</h2>
+          <p>Os nutrientes que ajudam a comer bem e a ganhar peso com calma.
+             Os alimentos são só exemplos — escolhe os que tiveres e gostares.</p>
+        </div>
+        <ul class="nutrients">
+          <li>
+            <h3>🍳 Pequeno-almoço · 07:00</h3>
+            <p><strong>Hidratos de carbono</strong> para energia (pão, aveia, cereais),
+               <strong>proteína</strong> (ovos, leite, iogurte, queijo),
+               <strong>fruta</strong> para fibra e vitaminas e uma
+               <strong>gordura saudável</strong> (manteiga de amendoim, frutos secos, azeite).</p>
+          </li>
+          <li>
+            <h3>🥪 Lanches · 10:00 e 15:00</h3>
+            <p><strong>Proteína + hidratos + gordura saudável</strong>:
+               por exemplo iogurte ou leite com fruta, uma sandes de queijo ou fiambre,
+               ou frutos secos com uma peça de fruta.</p>
+          </li>
+          <li>
+            <h3>🍽️ Almoço e jantar</h3>
+            <p><strong>Proteína</strong> (carne, peixe, ovos ou leguminosas como feijão e lentilhas),
+               <strong>hidratos de carbono</strong> (arroz, massa, batata ou pão),
+               <strong>legumes variados</strong> para fibra, vitaminas e minerais,
+               e <strong>gordura saudável</strong> (azeite).</p>
+          </li>
+          <li>
+            <h3>💧 Água</h3>
+            <p>Vai bebendo água ao longo do dia, sem esperares pela sede.</p>
+          </li>
+        </ul>
+        <p class="data-note">Se tiveres alguma condição de saúde ou alergia, isso vem primeiro — fala com o Dadilson antes de mudares a alimentação.</p>
+      </section>
+
+      <section class="card" aria-labelledby="hours-title">
+        <div class="card-heading">
+          <h2 id="hours-title">A tua hora de deitar</h2>
+          <p>Define aqui, <strong>com o Dadilson</strong>, a hora de deitar.
+             Fica guardada neste telemóvel e passa a aparecer na rotina e na lista de hoje.
+             O jantar não tem hora fixa: é à hora que der, sem saltar a refeição.</p>
+        </div>
+        <form class="hours-form" id="hoursForm">
+          <label class="field">
+            <span>🌙 Hora de deitar</span>
+            <input type="time" id="dormirInput" name="dormir">
           </label>
-        </li>
-        <li>
-          <label>
-            <input type="checkbox" data-task="comer">
-            <span><strong>Comi bem durante o dia</strong><small>Refeições a sério, sem saltar comida.</small></span>
-          </label>
-        </li>
-        <li>
-          <label>
-            <input type="checkbox" data-task="jantar">
-            <span><strong>Jantei a horas</strong><small>Quando a hora fixa estiver definida, é essa que conta.</small></span>
-          </label>
-        </li>
-        <li>
-          <label>
-            <input type="checkbox" data-task="dormir">
-            <span><strong>Preparei-me para dormir cedo</strong><small>Desligar a tempo para descansar bem.</small></span>
-          </label>
-        </li>
-      </ul>
-      <p class="checklist-note">As marcas ficam guardadas neste telemóvel e recomeçam a cada dia.</p>
-    </section>
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Guardar hora</button>
+            <button class="ghost-button" type="button" id="clearHoursButton">Apagar</button>
+          </div>
+          <p class="form-feedback" id="hoursFeedback" role="status" hidden></p>
+        </form>
+      </section>
 
-    <section class="card next" aria-labelledby="next-title">
-      <div class="card-heading">
-        <h2 id="next-title">O que vem a seguir</h2>
-        <p>O Dadilson vai orientar o resto e atualizar esta página.</p>
-      </div>
-      <ul class="next-list">
-        <li>Definir a <strong>hora fixa do jantar</strong>.</li>
-        <li>Definir a <strong>hora de deitar</strong> para dormires mais do que 5 horas.</li>
-        <li>Acrescentar aqui os próximos passos da tua agenda.</li>
-      </ul>
-      <p class="promise">Tu disseste que queres — então vamos a isso, com calma e sem desistir. 👌🏾</p>
-    </section>
+      <section class="card next" aria-labelledby="next-title">
+        <div class="card-heading">
+          <h2 id="next-title">O que vem a seguir</h2>
+          <p>O Dadilson vai orientar o resto e atualizar esta página.</p>
+        </div>
+        <ul class="next-list">
+          <li>Definir a <strong>hora de deitar</strong> para dormires mais do que 5 horas — podes guardá-la aqui em cima, com ele.</li>
+          <li>Manter as refeições às horas combinadas, com os nutrientes de cada uma.</li>
+          <li>Acrescentar aqui os próximos passos da tua agenda.</li>
+        </ul>
+        <p class="promise">Tu disseste que queres — então vamos a isso, com calma e sem desistir. 👌🏾</p>
+      </section>
+    </div>
+
+    <!-- ================= PROGRESSO ================= -->
+    <div class="panel" id="panel-progresso" role="tabpanel" aria-labelledby="tab-progresso" hidden>
+      <section class="card" aria-labelledby="streak-title">
+        <div class="card-heading">
+          <h2 id="streak-title">A tua sequência</h2>
+          <p>Dias seguidos com tudo feito.</p>
+        </div>
+        <p class="streak-big"><span id="streakCount">0</span> <small id="streakLabel">dias</small></p>
+        <p class="streak-note" id="streakNote">Completa a lista de hoje para começares a tua sequência. 🌱</p>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <div class="card-heading">
+          <h2 id="history-title">Últimos 7 dias</h2>
+          <p>Como têm corrido os teus dias.</p>
+        </div>
+        <ul class="history" id="historyList"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="weight-title">
+        <div class="card-heading">
+          <h2 id="weight-title">O teu peso</h2>
+          <p>Regista o peso de vez em quando para veres a evolução, com calma e sem pressas.</p>
+        </div>
+
+        <div class="weight-chart" id="weightChart"></div>
+
+        <form class="weight-form" id="weightForm">
+          <label class="field">
+            <span>Data</span>
+            <input type="date" id="weightDate" name="date" required>
+          </label>
+          <label class="field">
+            <span>Peso (kg)</span>
+            <input type="number" id="weightKg" name="kg" inputmode="decimal"
+                   min="20" max="300" step="0.1" placeholder="Ex.: 52,5" required>
+          </label>
+          <button class="primary-button" type="submit">Adicionar registo</button>
+          <p class="form-feedback" id="weightFeedback" role="status" hidden></p>
+        </form>
+
+        <ul class="weight-list" id="weightList"></ul>
+        <p class="data-note">🔒 Estes dados ficam guardados <strong>só neste telemóvel</strong> — não são enviados para lado nenhum.</p>
+      </section>
+    </div>
 
     <section class="card install" aria-labelledby="install-title">
       <div class="card-heading">
@@ -138,8 +333,16 @@
         <p>Instala esta página como se fosse uma app, para abrires num toque.</p>
       </div>
       <button class="install-button large" id="installButtonBottom" type="button">Instalar Zuh's health</button>
-      <div class="install-help" id="installHelp" hidden>
-        <p><strong>Android (Chrome):</strong> toca no menu ⋮ e escolhe «Instalar app» ou «Adicionar ao ecrã principal».</p>
+      <div class="install-help" id="installHelp">
+        <p class="install-warning"><strong>Se tocar no botão e não acontecer nada, instala pelo menu do Chrome:</strong></p>
+        <ol class="install-steps">
+          <li>Confirma que estás no <strong>Chrome</strong>, não dentro do Messenger.</li>
+          <li>Toca nos <strong>três pontinhos</strong> no canto superior direito do Chrome.</li>
+          <li>Faz <strong>scroll até ao topo do menu</strong> — ele pode abrir já descido e esconder a opção.</li>
+          <li>Escolhe <strong>«Instalar app»</strong> ou <strong>«Instalar e criar atalho»</strong>.</li>
+          <li>Toca em <strong>«Instalar»</strong> ou <strong>«Adicionar»</strong> para confirmar.</li>
+        </ol>
+        <p>Se a opção não aparecer, procura o ícone roxo <strong>«Zuh's health»</strong> na lista de apps — o atalho pode já existir.</p>
         <p><strong>iPhone (Safari):</strong> toca em Partilhar e escolhe «Adicionar ao ecrã principal».</p>
       </div>
     </section>
@@ -147,7 +350,7 @@
 
   <footer>
     <p>Feito com cuidado pelo Dadilson 🧸</p>
-    <p class="updated">Última atualização: 25 de dezembro de 2026</p>
+    <p class="updated">Última atualização: 26 de dezembro de 2026</p>
   </footer>
 
   <script src="app.js" defer></script>

@@ -1,18 +1,201 @@
 "use strict";
 
-/* ---------- Checklist diária (guardada neste telemóvel) ---------- */
+/* Zuh's health — lógica da página.
+   Tudo o que a Zuh regista (marcas do dia, horas, peso, preferências)
+   fica guardado apenas neste telemóvel, no localStorage do navegador. */
+
+const TASK_IDS = ["acordar", "pequeno-almoco", "lanche-manha", "almoco", "lanche-tarde", "agua", "jantar", "dormir"];
+const SETTINGS_KEY = "zuhs-health-settings";
+const PREFS_KEY = "zuhs-health-prefs";
+const WEIGHT_KEY = "zuhs-health-weight";
+
+function readJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value === null || value === undefined ? fallback : value;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* sem armazenamento disponível: a página continua a funcionar */
+  }
+}
+
+function dateKey(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function checklistKey(date) {
+  return `zuhs-health-checklist-${dateKey(date)}`;
+}
+
+const today = new Date();
+const todayKey = dateKey(today);
+
+/* ---------- Preferências: tema e letras maiores ---------- */
+const prefs = readJSON(PREFS_KEY, {});
+const themeButton = document.getElementById("themeButton");
+const fontButton = document.getElementById("fontButton");
+
+function applyPrefs() {
+  const theme = prefs.theme ||
+    (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle("large-text", Boolean(prefs.largeText));
+  if (themeButton) {
+    const dark = theme === "dark";
+    themeButton.textContent = dark ? "☀️" : "🌙";
+    themeButton.setAttribute("aria-pressed", String(dark));
+    themeButton.setAttribute("aria-label", dark ? "Modo claro" : "Modo escuro");
+    themeButton.title = dark ? "Modo claro" : "Modo escuro";
+  }
+  if (fontButton) {
+    fontButton.setAttribute("aria-pressed", String(Boolean(prefs.largeText)));
+    fontButton.setAttribute("aria-label", prefs.largeText ? "Letras normais" : "Letras maiores");
+  }
+}
+
+if (themeButton) {
+  themeButton.addEventListener("click", () => {
+    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    prefs.theme = current === "dark" ? "light" : "dark";
+    writeJSON(PREFS_KEY, prefs);
+    applyPrefs();
+  });
+}
+
+if (fontButton) {
+  fontButton.addEventListener("click", () => {
+    prefs.largeText = !prefs.largeText;
+    writeJSON(PREFS_KEY, prefs);
+    applyPrefs();
+  });
+}
+
+applyPrefs();
+
+/* ---------- Separadores Hoje / Rotina / Progresso ---------- */
+const tabs = [...document.querySelectorAll(".tab")];
+const panels = {
+  hoje: document.getElementById("panel-hoje"),
+  rotina: document.getElementById("panel-rotina"),
+  progresso: document.getElementById("panel-progresso"),
+};
+
+function selectTab(name, focus) {
+  tabs.forEach((tab) => {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    if (active && focus) tab.focus();
+  });
+  Object.entries(panels).forEach(([key, panel]) => {
+    if (!panel) return;
+    const active = key === name;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  });
+}
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab.dataset.tab, false));
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = tabs[(index + step + tabs.length) % tabs.length];
+    selectTab(next.dataset.tab, true);
+  });
+});
+
+/* ---------- Horas definidas com o Dadilson ---------- */
+const settings = readJSON(SETTINGS_KEY, {});
+
+function applySettings() {
+  const dormir = settings.dormir || "";
+
+  const dormirItem = document.getElementById("dormirItem");
+  const dormirTime = document.getElementById("dormirTime");
+  const dormirNote = document.getElementById("dormirNote");
+  const dormirTaskTitle = document.getElementById("dormirTaskTitle");
+  const dormirTaskNote = document.getElementById("dormirTaskNote");
+  if (dormirItem && dormirTime) {
+    dormirItem.classList.toggle("pending", !dormir);
+    dormirTime.textContent = dormir || "Mais cedo";
+    if (dormir) dormirTime.setAttribute("datetime", dormir);
+    else dormirTime.removeAttribute("datetime");
+    if (dormirNote) {
+      dormirNote.textContent = dormir
+        ? `A hora combinada com o Dadilson é às ${dormir}. Assim descansas bem e acordas com energia.`
+        : "Ficar acordada até à meia-noite deixa-te só cerca de 5 horas de sono — e isso não chega. A hora de deitar também vai ficar definida.";
+    }
+    if (dormirTaskTitle) {
+      dormirTaskTitle.textContent = dormir
+        ? `Preparei-me para dormir às ${dormir}`
+        : "Preparei-me para dormir cedo";
+    }
+    if (dormirTaskNote) {
+      dormirTaskNote.textContent = dormir
+        ? "A hora de deitar combinada com o Dadilson."
+        : "Desligar a tempo para descansar bem.";
+    }
+  }
+
+  const dormirInput = document.getElementById("dormirInput");
+  if (dormirInput) dormirInput.value = dormir;
+}
+
+const hoursForm = document.getElementById("hoursForm");
+const hoursFeedback = document.getElementById("hoursFeedback");
+
+function showHoursFeedback(message) {
+  if (!hoursFeedback) return;
+  hoursFeedback.textContent = message;
+  hoursFeedback.hidden = false;
+}
+
+if (hoursForm) {
+  hoursForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    settings.dormir = document.getElementById("dormirInput").value || "";
+    writeJSON(SETTINGS_KEY, settings);
+    applySettings();
+    showHoursFeedback(
+      settings.dormir
+        ? "Hora de deitar guardada neste telemóvel. 💜"
+        : "Ainda sem hora de deitar definida — combina-a com o Dadilson."
+    );
+  });
+}
+
+const clearHoursButton = document.getElementById("clearHoursButton");
+if (clearHoursButton) {
+  clearHoursButton.addEventListener("click", () => {
+    settings.dormir = "";
+    writeJSON(SETTINGS_KEY, settings);
+    applySettings();
+    showHoursFeedback("Hora apagada. Podes definir outra quando combinares com o Dadilson.");
+  });
+}
+
+applySettings();
+
+/* ---------- Checklist de hoje + incentivo ---------- */
 const checklist = document.getElementById("checklist");
 const progressBar = document.getElementById("progressBar");
 const progressLabel = document.getElementById("progressLabel");
 const todayDate = document.getElementById("todayDate");
-
-const today = new Date();
-const todayKey = [
-  today.getFullYear(),
-  String(today.getMonth() + 1).padStart(2, "0"),
-  String(today.getDate()).padStart(2, "0"),
-].join("-");
-const storageKey = `zuhs-health-checklist-${todayKey}`;
+const incentiveEmoji = document.getElementById("incentiveEmoji");
+const incentiveText = document.getElementById("incentiveText");
+const incentiveStreak = document.getElementById("incentiveStreak");
 
 if (todayDate) {
   const formatted = new Intl.DateTimeFormat("pt-PT", {
@@ -23,44 +206,264 @@ if (todayDate) {
   todayDate.textContent = `Hoje é ${formatted}. Marca o que já fizeste.`;
 }
 
-function loadChecklist() {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey)) || {};
-  } catch {
-    return {};
-  }
+function dayState(date) {
+  const state = readJSON(checklistKey(date), {});
+  const known = TASK_IDS.filter((id) => id in state);
+  const done = TASK_IDS.filter((id) => state[id]).length;
+  /* Dias antigos tinham uma lista mais curta; o total conta o que existia. */
+  const total = dateKey(date) === todayKey
+    ? TASK_IDS.length
+    : Math.min(TASK_IDS.length, Math.max(known.length, done, 4));
+  return { state, done, total, complete: done >= total && done >= 4 };
 }
 
-function saveChecklist(state) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
-  } catch {
-    /* sem armazenamento disponível: a lista continua a funcionar na página */
+function currentStreak() {
+  let streak = 0;
+  const cursor = new Date(today);
+  /* Se hoje ainda não está completo, a sequência conta a partir de ontem. */
+  if (!dayState(cursor).complete) cursor.setDate(cursor.getDate() - 1);
+  while (dayState(cursor).complete) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+function updateIncentive(done, total) {
+  if (!incentiveText || !incentiveEmoji) return;
+  const streak = currentStreak();
+  let emoji = "🌱";
+  let message = "Vamos começar o dia com calma, Zuh. Um passo de cada vez.";
+  if (done > 0 && done < total / 2) {
+    emoji = "💜";
+    message = "Já começaste — é assim mesmo. Continua sem pressas.";
+  } else if (done === total / 2) {
+    emoji = "💪";
+    message = "Metade do dia feito! Continua assim, Zuh.";
+  } else if (done > total / 2 && done < total) {
+    emoji = "🔥";
+    message = "Mais de metade feito! Estás a ir muito bem, Zuh.";
+  } else if (done === total && total > 0) {
+    emoji = "🎉";
+    message = "Tudo feito hoje! Bom trabalho, Zuh — o Dadilson vai ficar orgulhoso.";
+  }
+  incentiveEmoji.textContent = emoji;
+  incentiveText.textContent = message;
+  if (incentiveStreak) {
+    incentiveStreak.hidden = streak < 2;
+    incentiveStreak.textContent = streak >= 2
+      ? `🔥 ${streak} dias seguidos com tudo feito!`
+      : "";
   }
 }
 
 function updateProgress() {
+  if (!checklist) return;
   const boxes = [...checklist.querySelectorAll('input[type="checkbox"]')];
   const done = boxes.filter((box) => box.checked).length;
-  progressBar.style.width = boxes.length ? `${(done / boxes.length) * 100}%` : "0";
-  progressLabel.textContent =
-    done === boxes.length && boxes.length > 0
-      ? `Tudo feito hoje. Bom trabalho, Zuh! 🎉`
-      : `${done} de ${boxes.length} feitos`;
+  if (progressBar) progressBar.style.width = boxes.length ? `${(done / boxes.length) * 100}%` : "0";
+  if (progressLabel) {
+    progressLabel.textContent =
+      done === boxes.length && boxes.length > 0
+        ? "Tudo feito hoje. Bom trabalho, Zuh! 🎉"
+        : `${done} de ${boxes.length} feitos`;
+  }
+  updateIncentive(done, boxes.length);
+  renderProgress();
 }
 
 if (checklist) {
-  const state = loadChecklist();
+  const state = readJSON(checklistKey(today), {});
   checklist.querySelectorAll('input[type="checkbox"]').forEach((box) => {
     box.checked = Boolean(state[box.dataset.task]);
     box.addEventListener("change", () => {
-      state[box.dataset.task] = box.checked;
-      saveChecklist(state);
+      const all = {};
+      checklist.querySelectorAll('input[type="checkbox"]').forEach((item) => {
+        all[item.dataset.task] = item.checked;
+      });
+      writeJSON(checklistKey(today), all);
       updateProgress();
     });
   });
-  updateProgress();
 }
+
+/* ---------- Progresso: sequência e últimos 7 dias ---------- */
+const streakCount = document.getElementById("streakCount");
+const streakLabel = document.getElementById("streakLabel");
+const streakNote = document.getElementById("streakNote");
+const historyList = document.getElementById("historyList");
+
+function renderProgress() {
+  const streak = currentStreak();
+  if (streakCount) streakCount.textContent = String(streak);
+  if (streakLabel) streakLabel.textContent = streak === 1 ? "dia" : "dias";
+  if (streakNote) {
+    streakNote.textContent =
+      streak === 0
+        ? "Completa a lista de hoje para começares a tua sequência. 🌱"
+        : streak === 1
+          ? "Primeiro dia completo. Amanhã fazemos dois! 💜"
+          : `Muito bem, Zuh — ${streak} dias seguidos. Não pares agora! 🔥`;
+  }
+
+  if (!historyList) return;
+  historyList.innerHTML = "";
+  const dayFormat = new Intl.DateTimeFormat("pt-PT", { weekday: "short" });
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - offset);
+    const { done, total } = dayState(date);
+    const percent = total ? Math.round((done / total) * 100) : 0;
+
+    const item = document.createElement("li");
+    if (offset === 0) item.className = "is-today";
+
+    const day = document.createElement("span");
+    day.className = "day";
+    day.textContent = offset === 0 ? "Hoje" : dayFormat.format(date).replace(".", "");
+
+    const bar = document.createElement("span");
+    bar.className = "bar";
+    const fill = document.createElement("span");
+    fill.style.width = `${percent}%`;
+    bar.appendChild(fill);
+
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = `${done}/${total}`;
+
+    item.append(day, bar, count);
+    historyList.appendChild(item);
+  }
+}
+
+/* ---------- Registo de peso ---------- */
+const weightForm = document.getElementById("weightForm");
+const weightDate = document.getElementById("weightDate");
+const weightKg = document.getElementById("weightKg");
+const weightFeedback = document.getElementById("weightFeedback");
+const weightChart = document.getElementById("weightChart");
+const weightList = document.getElementById("weightList");
+
+function loadWeights() {
+  const entries = readJSON(WEIGHT_KEY, []);
+  if (!Array.isArray(entries)) return [];
+  return entries
+    .filter((entry) => entry && entry.date && Number.isFinite(Number(entry.kg)))
+    .map((entry) => ({ id: entry.id || `${entry.date}-${entry.kg}`, date: entry.date, kg: Number(entry.kg) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function formatKg(kg) {
+  return `${kg.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
+}
+
+function formatWeightDate(iso) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" })
+    .format(new Date(year, month - 1, day));
+}
+
+function renderWeights() {
+  const entries = loadWeights();
+
+  if (weightChart) {
+    weightChart.innerHTML = "";
+    if (entries.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "Ainda não há registos. Quando te pesares, adiciona aqui o primeiro. 💜";
+      weightChart.appendChild(empty);
+    } else {
+      const width = 640;
+      const height = 220;
+      const pad = 36;
+      const kgs = entries.map((entry) => entry.kg);
+      let min = Math.min(...kgs);
+      let max = Math.max(...kgs);
+      if (min === max) { min -= 1; max += 1; }
+      const x = (index) => entries.length === 1
+        ? width / 2
+        : pad + (index * (width - pad * 2)) / (entries.length - 1);
+      const y = (kg) => height - pad - ((kg - min) * (height - pad * 2)) / (max - min);
+      const points = entries.map((entry, index) => `${x(index)},${y(entry.kg)}`).join(" ");
+      const circles = entries
+        .map((entry, index) =>
+          `<circle cx="${x(index)}" cy="${y(entry.kg)}" r="7" fill="#ec4899" stroke="#fff" stroke-width="3"><title>${formatWeightDate(entry.date)}: ${formatKg(entry.kg)}</title></circle>`)
+        .join("");
+      weightChart.innerHTML =
+        `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico do peso registado">` +
+        (entries.length > 1
+          ? `<polyline points="${points}" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
+          : "") +
+        circles +
+        `<text x="${pad}" y="24" font-size="22" fill="currentColor" opacity="0.65">${formatKg(max)}</text>` +
+        `<text x="${pad}" y="${height - 8}" font-size="22" fill="currentColor" opacity="0.65">${formatKg(min)}</text>` +
+        "</svg>";
+      const summary = document.createElement("p");
+      summary.className = "weight-summary";
+      const first = entries[0];
+      const last = entries[entries.length - 1];
+      summary.textContent = entries.length === 1
+        ? `Primeiro registo: ${formatKg(last.kg)} em ${formatWeightDate(last.date)}.`
+        : `De ${formatKg(first.kg)} para ${formatKg(last.kg)} — com calma, um registo de cada vez.`;
+      weightChart.appendChild(summary);
+    }
+  }
+
+  if (weightList) {
+    weightList.innerHTML = "";
+    [...entries].reverse().forEach((entry) => {
+      const item = document.createElement("li");
+      const when = document.createElement("span");
+      when.className = "when";
+      when.textContent = formatWeightDate(entry.date);
+      const kg = document.createElement("span");
+      kg.className = "kg";
+      kg.textContent = formatKg(entry.kg);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "delete-button";
+      remove.textContent = "Apagar";
+      remove.setAttribute("aria-label", `Apagar registo de ${formatWeightDate(entry.date)}`);
+      remove.addEventListener("click", () => {
+        writeJSON(WEIGHT_KEY, loadWeights().filter((item2) => item2.id !== entry.id));
+        renderWeights();
+      });
+      item.append(when, kg, remove);
+      weightList.appendChild(item);
+    });
+  }
+}
+
+if (weightDate) weightDate.value = todayKey;
+
+if (weightForm) {
+  weightForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const date = weightDate.value;
+    const kg = Number(String(weightKg.value).replace(",", "."));
+    if (!date || !Number.isFinite(kg) || kg < 20 || kg > 300) {
+      if (weightFeedback) {
+        weightFeedback.textContent = "Confirma a data e o peso, por favor.";
+        weightFeedback.hidden = false;
+      }
+      return;
+    }
+    const entries = loadWeights();
+    entries.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, date, kg });
+    writeJSON(WEIGHT_KEY, entries);
+    weightKg.value = "";
+    if (weightFeedback) {
+      weightFeedback.textContent = `Registado: ${formatKg(kg)}. 💜`;
+      weightFeedback.hidden = false;
+    }
+    renderWeights();
+  });
+}
+
+renderWeights();
+updateProgress();
 
 /* ---------- Instalar como app (PWA) ---------- */
 const installButtons = [
@@ -74,11 +477,12 @@ const isStandalone =
   window.matchMedia("(display-mode: standalone)").matches ||
   window.navigator.standalone === true;
 
-if (isStandalone) {
-  installButtons.forEach((button) => {
-    button.hidden = true;
-  });
+function hideInstall() {
+  installButtons.forEach((button) => { button.hidden = true; });
+  if (installHelp) installHelp.hidden = true;
 }
+
+if (isStandalone) hideInstall();
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
@@ -92,18 +496,17 @@ installButtons.forEach((button) => {
       await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
     } else if (installHelp) {
+      /* O Chrome nem sempre liberta o pedido de instalação para o botão da
+         página. Nesse caso, o caminho é o menu de três pontinhos do Chrome,
+         fazendo scroll até ao topo do menu. */
       installHelp.hidden = false;
-      installHelp.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      installHelp.classList.add("highlight");
+      installHelp.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   });
 });
 
-window.addEventListener("appinstalled", () => {
-  installButtons.forEach((button) => {
-    button.hidden = true;
-  });
-  if (installHelp) installHelp.hidden = true;
-});
+window.addEventListener("appinstalled", hideInstall);
 
 /* ---------- Service worker (funciona offline depois da 1.ª visita) ---------- */
 if ("serviceWorker" in navigator) {
