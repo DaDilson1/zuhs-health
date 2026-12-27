@@ -481,6 +481,106 @@ if (weightForm) {
 renderWeights();
 updateProgress();
 
+/* ---------- Enviar progresso ao Dadilson (sem base de dados) ----------
+   Gera um resumo em texto a partir dos dados deste telemóvel e abre a
+   folha de partilha do sistema, para a Zuh escolher onde enviar
+   (Messenger, WhatsApp…). Nada sai daqui sem ela tocar e escolher. */
+const TASK_LABELS = {
+  "acordar": "Acordei por volta das 05:00",
+  "pequeno-almoco": "Pequeno-almoço às 07:00",
+  "lanche-manha": "Lanche das 10:00",
+  "almoco": "Almoço entre as 12:00 e as 13:00",
+  "lanche-tarde": "Lanche das 15:00",
+  "agua": "Bebi água durante o dia",
+  "jantar": "Jantei (sem hora fixa)",
+  "dormir": "Preparei-me para dormir cedo",
+};
+
+function progressSummary() {
+  const { state, done, total } = dayState(today);
+  const dateText = new Intl.DateTimeFormat("pt-PT", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(today);
+  const lines = [
+    "O meu progresso de hoje no Zuh's health 💜",
+    dateText.charAt(0).toUpperCase() + dateText.slice(1),
+    "",
+  ];
+  TASK_IDS.forEach((id) => {
+    let label = TASK_LABELS[id];
+    if (id === "dormir" && settings.dormir) {
+      label = `Preparei-me para dormir às ${settings.dormir}`;
+    }
+    lines.push(`${state[id] ? "✅" : "⬜"} ${label}`);
+  });
+  lines.push("", `Feitos: ${done} de ${total}`);
+  const streak = currentStreak();
+  if (streak > 0) {
+    lines.push(`Sequência: ${streak} ${streak === 1 ? "dia seguido" : "dias seguidos"} com tudo feito`);
+  }
+  const weights = loadWeights();
+  if (weights.length > 0) {
+    const latest = weights[weights.length - 1];
+    lines.push(`Peso mais recente: ${formatKg(latest.kg)} (${formatWeightDate(latest.date)})`);
+  }
+  if (settings.dormir) {
+    lines.push(`Hora de deitar definida: ${settings.dormir}`);
+  }
+  return lines.join("\n");
+}
+
+async function copySummary(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    if (!document.execCommand("copy")) throw new Error("copy failed");
+  } finally {
+    area.remove();
+  }
+}
+
+document.querySelectorAll("[data-share-progress]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const block = button.closest(".share-block");
+    const feedback = block ? block.querySelector(".share-feedback") : null;
+    const showFeedback = (message) => {
+      if (!feedback) return;
+      feedback.textContent = message;
+      feedback.hidden = false;
+    };
+    if (feedback) feedback.hidden = true;
+    const text = progressSummary();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "O meu progresso no Zuh's health", text });
+        return;
+      } catch (error) {
+        /* Cancelar a partilha não é um erro: não mostrar nada. */
+        if (error && error.name === "AbortError") return;
+        /* Outra falha da partilha: cai para a cópia abaixo. */
+      }
+    }
+    try {
+      await copySummary(text);
+      showFeedback("Resumo copiado — cola na conversa com o Dadilson. 💜");
+    } catch {
+      showFeedback("Não consegui copiar o resumo. Tenta outra vez, por favor.");
+    }
+  });
+});
+
 /* ---------- Instalar como app (PWA) ---------- */
 const installButtons = [
   document.getElementById("installButton"),
