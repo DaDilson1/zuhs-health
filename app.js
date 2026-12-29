@@ -481,7 +481,7 @@ if (weightForm) {
 renderWeights();
 updateProgress();
 
-/* ---------- Enviar progresso ao Dadilson (sem base de dados) ----------
+/* ---------- Enviar progresso ao Dils (sem base de dados) ----------
    Gera um resumo em texto a partir dos dados deste telemóvel e abre a
    folha de partilha do sistema, para a Zuh escolher onde enviar
    (Messenger, WhatsApp…). Nada sai daqui sem ela tocar e escolher. */
@@ -574,7 +574,7 @@ document.querySelectorAll("[data-share-progress]").forEach((button) => {
     }
     try {
       await copySummary(text);
-      showFeedback("Resumo copiado — cola na conversa com o Dadilson. 💜");
+      showFeedback("Resumo copiado — cola na conversa com o Dils. 💜");
     } catch {
       showFeedback("Não consegui copiar o resumo. Tenta outra vez, por favor.");
     }
