@@ -132,7 +132,7 @@ tabs.forEach((tab, index) => {
   });
 });
 
-/* ---------- Horas definidas com o Dadilson ---------- */
+/* ---------- Horas definidas com o Dils ---------- */
 const settings = readJSON(SETTINGS_KEY, {});
 
 function applySettings() {
@@ -150,7 +150,7 @@ function applySettings() {
     else dormirTime.removeAttribute("datetime");
     if (dormirNote) {
       dormirNote.textContent = dormir
-        ? `A hora combinada com o Dadilson é às ${dormir}. Assim descansas bem e acordas com energia.`
+        ? `A hora combinada com o Dils é às ${dormir}. Assim descansas bem e acordas com energia.`
         : "Ficar acordada até à meia-noite deixa-te só cerca de 5 horas de sono — e isso não chega. A hora de deitar também vai ficar definida.";
     }
     if (dormirTaskTitle) {
@@ -160,7 +160,7 @@ function applySettings() {
     }
     if (dormirTaskNote) {
       dormirTaskNote.textContent = dormir
-        ? "A hora de deitar combinada com o Dadilson."
+        ? "A hora de deitar combinada com o Dils."
         : "Desligar a tempo para descansar bem.";
     }
   }
@@ -187,7 +187,7 @@ if (hoursForm) {
     showHoursFeedback(
       settings.dormir
         ? "Hora de deitar guardada neste telemóvel. 💜"
-        : "Ainda sem hora de deitar definida — combina-a com o Dadilson."
+        : "Ainda sem hora de deitar definida — combina-a com o Dils."
     );
   });
 }
@@ -198,7 +198,7 @@ if (clearHoursButton) {
     settings.dormir = "";
     writeJSON(SETTINGS_KEY, settings);
     applySettings();
-    showHoursFeedback("Hora apagada. Podes definir outra quando combinares com o Dadilson.");
+    showHoursFeedback("Hora apagada. Podes definir outra quando combinares com o Dils.");
   });
 }
 
@@ -261,7 +261,7 @@ function updateIncentive(done, total) {
     message = "Mais de metade feito! Estás a ir muito bem, Zuh.";
   } else if (done === total && total > 0) {
     icon = "trophy";
-    message = "Tudo feito hoje! Bom trabalho, Zuh — o Dadilson vai ficar orgulhoso.";
+    message = "Tudo feito hoje! Bom trabalho, Zuh — o Dils vai ficar orgulhoso.";
   }
   incentiveIcon.innerHTML = iconSVG(icon, true);
   incentiveText.textContent = message;

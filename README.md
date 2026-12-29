@@ -1,6 +1,6 @@
 # Zuh's health
 
-Página pessoal da Zuh com a agenda combinada com o Dadilson: comer bem,
+Página pessoal da Zuh com a agenda combinada com o Dils: comer bem,
 descansar bem e ganhar peso com calma. O conteúdo vai sendo atualizado à
 medida que o plano avança.
 
